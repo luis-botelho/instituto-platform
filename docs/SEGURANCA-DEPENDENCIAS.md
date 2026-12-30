@@ -13,3 +13,8 @@ P1: atualizar de maneira dirigida MCP SDK, body-parser, brace-expansion, fast-ur
 P2: seis achados adicionais moderados da cadeia ESLint, validar após atualização (advisories mudam). 
 
 **Gate pré-publicação:** confirmar auditoria no HEAD final; classificar as duas críticas restantes por uso e reduzir/atualizar cadeias antes de publicar; não usar `npm audit fix --force`. Verificação funcional verde e risco de dependências são critérios independentes. O CI exibe ambos relatórios como diagnóstico, mas só ausência de falha funcional não libera publicação. 
+
+## Terceiro passe — hardening dirigido
+[Candidato CI #17](https://github.com/luis-botelho/instituto-platform/actions/runs/52672623984) resolveu e compilou ambos lockfiles com alterações dirigidas: `cross-spawn` 7.1.1, `proxy-addr` 2.0.8, source-map-js 1.2.2, nanoid 3.3.18, hono 4.13.26; PostCSS 8.5.24 no build; shadcn 4.23.1 passou a devDependency, pois o app usa `shadcn/tailwind.css` no pipeline CSS e não um servidor CLI/MCP em runtime. Isso remove a cadeia CLI do runtime sem tratar mudança de classificação como correção de build. `pg`, typings e Playwright são adições específicas para persistência e testes.
+
+Auditoria do candidato: npm runtime 0; pnpm produção 2 moderados (`baseline-browser-mapping`, `semver` 6), zero altos/críticos. O gate de segurança do runtime anterior (dois críticos) foi solucionado com versões corrigidas, não apenas movidas para dev. Validar relatório final de ambos instaladores; priorizar as vulnerabilidades atuais, inclusive build/dev, sem forçar mudanças major ou declarar imunidade a vulnerabilidades futuras.

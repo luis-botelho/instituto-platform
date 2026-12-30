@@ -60,3 +60,62 @@ jobs:
             sleep 1
           done
           node scripts/smoke-review.mjs || { cat /tmp/caminhos-pnpm.log; exit 1; }
+  verify-postgres-and-browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: caminhos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Provider Supabase padrão (stub fictício local)
+        run: node scripts/smoke-supabase.mjs
+      - name: Schema e papel mínimo em PostgreSQL descartável
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d caminhos_test < postgres/migrations/001_intake_tables.sql
+          docker exec "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d caminhos_test -c "CREATE ROLE caminhos_intake LOGIN PASSWORD 'fixture_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"
+          docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d caminhos_test < postgres/migrations/002_intake_role.sql
+      - name: Integrar PostgreSQL, verificar preview e permissões
+        env:
+          INTAKE_STORAGE_PROVIDER: postgres
+          INTAKE_DATABASE_URL: postgresql://caminhos_intake:fixture_only@127.0.0.1:5432/caminhos_test
+          CAMINHOS_TEST_ADMIN_URL: postgresql://postgres:fixture_only@127.0.0.1:5432/caminhos_test
+        run: |
+          start() {
+            "$@" node node_modules/next/dist/bin/next start --port 3000 --hostname 127.0.0.1 >/tmp/caminhos-pg.log 2>&1 &
+            server_pid=$!
+            trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+            for i in {1..30}; do
+              curl -fsS http://127.0.0.1:3000/ >/dev/null && return 0
+              if ! kill -0 "$server_pid" 2>/dev/null; then cat /tmp/caminhos-pg.log; return 1; fi
+              sleep 1
+            done
+            cat /tmp/caminhos-pg.log; return 1
+          }
+          start env -u VERCEL_ENV
+          node scripts/smoke-postgres.mjs || { cat /tmp/caminhos-pg.log; exit 1; }
+          kill "$server_pid"; wait "$server_pid" || true
+          start env VERCEL_ENV=preview
+          node scripts/smoke-postgres.mjs --preview-blocked || { cat /tmp/caminhos-pg.log; exit 1; }
+      - name: Chromium desktop + mobile sem rede externa
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test

@@ -27,7 +27,7 @@ for (const [path, fixture] of Object.entries(fixtures)) {
     const res = await fetch(base + '/api/' + path, {method:'POST',headers:{'Content-Type':'application/json'},body})
     return [res.status, await res.json()]
   }
-  for (const [body, expected] of [['{',400],[JSON.stringify({...fixture, consent:false}),400],[JSON.stringify(fixture),503]]) {
+  for (const [body, expected] of [['{',400],[JSON.stringify({...fixture, consent:false}),400],[JSON.stringify({...fixture, notes:'x'.repeat(70000)}),413],[JSON.stringify(fixture),503]]) {
     const [status, result] = await post(body)
     assert.equal(status, expected, path)
     assert.ok(result.error)
