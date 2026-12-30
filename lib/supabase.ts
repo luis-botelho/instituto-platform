@@ -5,8 +5,7 @@ type SupabaseInsertOptions = {
   record: Record<string, unknown>
 }
 
-export class StorageConfigurationError extends Error {}
-export class StorageUnavailableError extends Error {}
+import { StorageConfigurationError, StorageUnavailableError } from './storage-errors'
 
 export async function insertIntoSupabase({ table, record }: SupabaseInsertOptions) {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL

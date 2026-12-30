@@ -6,13 +6,16 @@ import {
   optionalString,
   plainObject,
   protocol,
+  readIntakeJson,
   requiredString,
 } from '@/lib/api-validation'
 import { insertIntakeRecord } from '@/lib/intake-storage'
 
+export const runtime = 'nodejs'
+
 export async function POST(request: Request) {
   try {
-    const body = plainObject(await request.json(), 'Dados')
+    const body = plainObject(await readIntakeJson(request), 'Dados')
     assertConsent(body.consent)
     const code = protocol('DEM')
 

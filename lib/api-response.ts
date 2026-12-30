@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
-import { ValidationError } from '@/lib/api-validation'
+import { PayloadTooLargeError, ValidationError } from '@/lib/api-validation'
 import { StorageConfigurationError, StorageUnavailableError } from '@/lib/intake-storage'
 
 export function apiError(error: unknown) {
+  if (error instanceof PayloadTooLargeError) return NextResponse.json({ error: 'Dados excedem o limite de 64 KiB.' }, { status: 413 })
   if (error instanceof SyntaxError) return NextResponse.json({ error: 'JSON inválido.' }, { status: 400 })
   if (error instanceof ValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 })

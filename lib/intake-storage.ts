@@ -1,5 +1,7 @@
 import 'server-only'
-import { insertIntoSupabase, StorageConfigurationError, StorageUnavailableError } from './supabase'
+import { insertIntoSupabase } from './supabase'
+import { insertIntoPostgres } from './postgres-intake'
+import { StorageConfigurationError, StorageUnavailableError } from './storage-errors'
 
 export { StorageConfigurationError, StorageUnavailableError }
 
@@ -11,5 +13,8 @@ export async function insertIntakeRecord(input: IntakeRecord): Promise<void> {
   if (process.env.VERCEL_ENV === 'preview') {
     throw new StorageUnavailableError('Escrita desabilitada em preview.')
   }
-  await insertIntoSupabase(input)
+  const provider = process.env.INTAKE_STORAGE_PROVIDER ?? 'supabase'
+  if (provider === 'supabase') return void await insertIntoSupabase(input)
+  if (provider === 'postgres') return insertIntoPostgres(input)
+  throw new StorageConfigurationError('Provider de persistência inválido.')
 }
