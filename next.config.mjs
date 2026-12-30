@@ -4,9 +4,9 @@ const isGitHubPages =
 
 const nextConfig = {
   async redirects() {
-    if (isGitHubPages) return [
-      { source: '/caminhos', destination: '/', permanent: true },]
+    if (isGitHubPages) return []
     return [
+      { source: '/caminhos', destination: '/', permanent: true },
       { source: '/cadastro', destination: '/participar', permanent: true },
       { source: '/observatorio-mambucaba', destination: '/observatorio', permanent: true },
       { source: '/conhecer-o-programa', destination: '/conhecer', permanent: true },
