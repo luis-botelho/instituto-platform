@@ -8,6 +8,6 @@ Produção anterior: main 7959b6a, Vercel. Nesta revisão: home turística na ra
 - Pendente: CI final desta revisão com lock atualizado, revisão visual mobile e autorização de merge; backup seguro, avaliação do plano de armazenamento, migração e cutover posteriores.
 
 ## Continuação — persistência e browser
-- Next permanece 16.5.3; hardening dirigido de dependências e lockfiles npm/pnpm, shadcn CLI no dev. Candidato npm runtime 0 e pnpm runtime apenas 2 moderados; verificar auditoria final.
-- PostgreSQL/Neon opt-in em código, com Supabase padrão e preview sem gravação. Schema/role dedicados e testes PostgreSQL descartável, stub Supabase e browser desktop/mobile. Não provisionado nem migrado.
+- Next permanece 16.5.3; hardening dirigido de dependências e lockfiles npm/pnpm, shadcn CLI no dev. npm runtime 0 e pnpm runtime 0 na auditoria local final e CI #21. Dev/build continuam em triagem.
+- PostgreSQL/Neon opt-in em código, com Supabase padrão e preview sem gravação. Schema/role dedicados e testes PostgreSQL descartável e stub Supabase passaram CI #21. Browser confirmou navegação desktop/mobile; seletores de alerta corrigidos para distinguir o anunciador de rotas do Next.js, reteste final. Não provisionado nem migrado.
 - Histórico esclareceu que o projeto Supabase encontrado é SafeAnchor; identificar origem correta antes de qualquer restauração/migração do Caminhos.
