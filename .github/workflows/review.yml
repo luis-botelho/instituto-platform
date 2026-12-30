@@ -30,32 +30,3 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
           node scripts/smoke-review.mjs
-  candidate-next:
-    if: github.ref == 'refs/heads/review/caminhos-home-storage-2027'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - name: Resolve candidate only (no scripts or network credentials)
-        run: |
-          cp package-lock.json /tmp/original-package-lock.json
-          npm install next@16.5.3 --save-exact --package-lock-only --ignore-scripts --no-audit
-          npm install eslint-config-next@16.5.3 --save-dev --save-exact --package-lock-only --ignore-scripts --no-audit
-          node -e 'const a=require("/tmp/original-package-lock.json"), b=require("./package-lock.json"); const added=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v))); const removed=Object.keys(a.packages).filter(k=>!(k in b.packages)); console.log("CANDIDATE_DIFF "+JSON.stringify({added,removed,package:require("./package.json"),other:Object.fromEntries(Object.entries(b).filter(([k])=>k!=="packages"))}));'
-      - run: npm ci
-      - name: Confirm candidate audit
-        run: |
-          npm audit --omit=dev --json > /tmp/candidate-audit.json || true
-          node -e 'const a=require("/tmp/candidate-audit.json"); if (!a.vulnerabilities) throw Error("No audit report"); console.log("CANDIDATE_AUDIT "+JSON.stringify({counts:a.metadata.vulnerabilities, details:Object.fromEntries(Object.entries(a.vulnerabilities).map(([k,v])=>[k,{severity:v.severity,range:v.range,fix:v.fixAvailable}]))}));'
-      - run: npm run lint
-      - run: npx tsc --noEmit --incremental false
-      - run: npm run build
-      - name: Smoke candidate sem credenciais
-        run: |
-          env -u SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY npm run start -- --port 3000 > /tmp/caminhos-candidate.log 2>&1 &
-          trap 'kill $! 2>/dev/null || true' EXIT
-          for i in {1..30}; do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
-          node scripts/smoke-review.mjs
