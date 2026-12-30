@@ -1,0 +1,27 @@
+name: Review checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['review/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit --incremental false
+      - run: npm run build
+      - name: Smoke sem credenciais
+        run: |
+          env -u SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY npm run start -- --port 3000 > /tmp/caminhos.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          node scripts/smoke-review.mjs

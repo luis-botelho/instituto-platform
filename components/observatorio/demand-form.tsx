@@ -50,7 +50,8 @@ export function DemandForm() {
   function submit(event: React.FormEvent) {
     event.preventDefault()
     setGenerated(true)
-    localStorage.setItem('observatorio-demanda-rascunho', JSON.stringify({ ...data, createdAt: new Date().toISOString() }))
+    // Dados pessoais permanecem em memória; não persista relatos neste navegador.
+    try { localStorage.removeItem('observatorio-demanda-rascunho') } catch { /* storage may be disabled */ }
     requestAnimationFrame(() => documentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   async function copy() {
@@ -94,10 +95,10 @@ export function DemandForm() {
           consent,
         }),
       })
-      const result = (await response.json()) as { protocol?: string; error?: string }
-      if (!response.ok || !result.protocol) throw new Error(result.error ?? 'Não foi possível enviar a demanda.')
+      const result = (await response.json().catch(() => ({}))) as { protocol?: string; error?: string }
+      if (!response.ok || !result.protocol) throw new Error(result.error ?? 'O envio não foi confirmado. Baixe ou copie sua minuta antes de tentar novamente.')
       setDemandProtocol(result.protocol)
-      localStorage.removeItem('observatorio-demanda-rascunho')
+      try { localStorage.removeItem('observatorio-demanda-rascunho') } catch { /* non-essential cleanup */ }
     } catch (cause) {
       setSendError(cause instanceof Error ? cause.message : 'Não foi possível enviar a demanda.')
     } finally {
@@ -134,7 +135,7 @@ export function DemandForm() {
               <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold"><Printer className="size-4" />Salvar em PDF</button>
               <button onClick={() => setShowJson((current) => !current)} className="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold"><FileJson className="size-4" />{showJson ? 'Ocultar JSON' : 'Ver JSON'}</button>
               <button onClick={downloadJson} className="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold"><Download className="size-4" />Baixar JSON</button>
-              <button onClick={() => { setData(initial); setGenerated(false) }} className="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold"><RotateCcw className="size-4" />Recomeçar</button>
+              <button onClick={() => { setData(initial); setGenerated(false); setDemandProtocol(''); setConsent(false); setSendError(''); setShowJson(false) }} className="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold"><RotateCcw className="size-4" />Recomeçar</button>
             </div>
             {showJson && <pre className="mt-4 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-secondary/40 p-4 text-xs leading-relaxed">{JSON.stringify(technicalData, null, 2)}</pre>}
             <a href="https://transparencia.angra.rj.gov.br/ouvidoria" target="_blank" rel="noreferrer" className="mt-5 block rounded-xl bg-accent p-4 text-center text-sm font-semibold text-accent-foreground">Revisar e abrir a Ouvidoria oficial</a>

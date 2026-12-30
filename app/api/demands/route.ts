@@ -8,7 +8,7 @@ import {
   protocol,
   requiredString,
 } from '@/lib/api-validation'
-import { insertIntoSupabase } from '@/lib/supabase'
+import { insertIntakeRecord } from '@/lib/intake-storage'
 
 export async function POST(request: Request) {
   try {
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     assertConsent(body.consent)
     const code = protocol('DEM')
 
-    await insertIntoSupabase({
+    await insertIntakeRecord({
       table: 'demands',
       record: {
         protocol: code,

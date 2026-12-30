@@ -80,7 +80,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link href="/contato" className="underline-offset-4 hover:underline">
-                Falar com o Observatório
+                Contato e referências
               </Link>
             </li>
           </ul>

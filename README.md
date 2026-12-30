@@ -10,7 +10,7 @@ Plataforma territorial para descoberta de experiências, participação comunit�
 - Cadastro Único de iniciativas e contribuições;
 - registro de demandas com protocolo, texto técnico e exportação em texto, JSON e PDF;
 - Observatório com biblioteca, Radar, saúde, controle social FEAM e painel orçamentário;
-- persistência privada dos cadastros e demandas no Supabase;
+- persistência privada dos cadastros e demandas no Supabase, isolada por adaptador;
 - páginas institucionais, contato, termos e políticas;
 - SEO técnico com metadados, Open Graph, JSON-LD, sitemap, robots, manifesto e favicon;
 - redirecionamentos das principais URLs legadas do WordPress.
@@ -25,9 +25,13 @@ Consulte [docs/MVP.md](docs/MVP.md) para o inventário completo, limitações e 
 - Supabase/PostgreSQL para persistência;
 - Vercel para build, deploy e Analytics.
 
+## Continuidade
+
+Comece em [docs/COMECE-AQUI.md](docs/COMECE-AQUI.md) e leia [AGENTS.md](AGENTS.md). O plano de independência do armazenamento e integração futura estão no [ADR](docs/decisions/2026-12-independencia.md). O conteúdo público não requer banco. Os formulários em preview não gravam dados.
+
 ## Desenvolvimento local
 
-Requisitos: Node.js 20 ou superior e um projeto Supabase.
+Requisitos: Node.js 20 ou superior. O Supabase é necessário apenas para envio real dos formulários; use ambiente isolado para testes.
 
 ```bash
 npm install

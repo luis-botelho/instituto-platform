@@ -4,7 +4,6 @@
 // Não representa informações reais ou verificadas.
 // ============================================================================
 
-import { OBSERVATORIO_SITE_URL } from './site-config'
 
 export type NavLink = { href: string; label: string; external?: boolean }
 
@@ -15,7 +14,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/mapa', label: 'Mapa' },
   { href: '/hospedar', label: 'Hospedar' },
   { href: '/participar', label: 'Participar' },
-  { href: OBSERVATORIO_SITE_URL, label: 'Observatório', external: true },
+  { href: '/observatorio', label: 'Observatório' },
 ]
 
 // ----------------------------------------------------------------------------
@@ -91,7 +90,7 @@ export const CAMINHOS: Caminho[] = [
       'Dialogar com o Observatório',
     ],
     cor: 'sand',
-    href: OBSERVATORIO_SITE_URL,
+    href: '/observatorio',
   },
 ]
 

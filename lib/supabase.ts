@@ -6,6 +6,7 @@ type SupabaseInsertOptions = {
 }
 
 export class StorageConfigurationError extends Error {}
+export class StorageUnavailableError extends Error {}
 
 export async function insertIntoSupabase({ table, record }: SupabaseInsertOptions) {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -18,7 +19,9 @@ export async function insertIntoSupabase({ table, record }: SupabaseInsertOption
   }
 
   const baseUrl = url.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '')
-  const response = await fetch(`${baseUrl}/rest/v1/${table}`, {
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}/rest/v1/${table}`, {
     method: 'POST',
     headers: {
       apikey: serviceRoleKey,
@@ -28,14 +31,18 @@ export async function insertIntoSupabase({ table, record }: SupabaseInsertOption
     },
     body: JSON.stringify(record),
     cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
   })
-
-  if (!response.ok) {
-    const detail = await response.text()
-    console.error(`Supabase insert failed (${table}):`, response.status, detail)
-    throw new Error('Não foi possível armazenar o registro.')
+  } catch {
+    throw new StorageUnavailableError('Falha de conexão com armazenamento.')
   }
 
-  const rows = (await response.json()) as Array<Record<string, unknown>>
+  if (!response.ok) {
+    console.warn('Intake storage request failed', table, response.status)
+    throw new StorageUnavailableError('Não foi possível armazenar o registro.')
+  }
+
+  const rows: unknown = await response.json().catch(() => null)
+  if (!Array.isArray(rows) || rows[0]?.protocol !== record.protocol) throw new StorageUnavailableError('Armazenamento não confirmou o registro.')
   return rows[0]
 }

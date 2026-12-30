@@ -8,7 +8,7 @@ import {
   protocol,
   requiredString,
 } from '@/lib/api-validation'
-import { insertIntoSupabase } from '@/lib/supabase'
+import { insertIntakeRecord } from '@/lib/intake-storage'
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const details = plainObject(body.details, 'Detalhes')
     const code = protocol('CAM')
 
-    await insertIntoSupabase({
+    await insertIntakeRecord({
       table: 'submissions',
       record: {
         protocol: code,
