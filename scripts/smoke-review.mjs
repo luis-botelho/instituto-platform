@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 const base = process.env.BASE_URL || 'http://127.0.0.1:3000'
+assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(base).hostname), 'Smoke de escrita só pode rodar em loopback.')
 for (const path of ['/', '/observatorio', '/participar', '/demandas', '/mapa', '/experiencias', '/instituto']) {
   const res = await fetch(base + path)
   assert.equal(res.status, 200, path)
