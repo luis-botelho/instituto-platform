@@ -60,3 +60,41 @@ jobs:
             sleep 1
           done
           node scripts/smoke-review.mjs || { cat /tmp/caminhos-pnpm.log; exit 1; }
+  candidate-deps:
+    if: github.ref == 'refs/heads/review/caminhos-home-storage-2027'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+      - name: Resolve explicit fixes and drivers in isolated runner
+        run: |
+          cp package-lock.json /tmp/pre3-package-lock.json
+          node -e 'const fs=require("fs"), p=require("./package.json"); delete p.dependencies.shadcn; p.devDependencies.shadcn="4.23.1"; p.devDependencies.postcss="8.5.24"; p.overrides={"cross-spawn":"7.1.1","proxy-addr":"2.0.8","source-map-js":"1.2.2","nanoid":"3.3.18","hono":"4.13.26"}; p.pnpm={...p.pnpm,overrides:{...p.overrides}}; fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
+          npm install pg@8 --save-exact --package-lock-only --ignore-scripts --no-audit
+          npm install -D @types/pg@8 @playwright/test@1 --save-exact --package-lock-only --ignore-scripts --no-audit
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          node -e 'const a=require("/tmp/pre3-package-lock.json"),b=require("./package-lock.json"); const added=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v))); const removed=Object.keys(a.packages).filter(k=>!(k in b.packages)); const data=JSON.stringify({added,removed,package:require("./package.json"),other:Object.fromEntries(Object.entries(b).filter(([k])=>k!=="packages"))}); const b64=Buffer.from(data).toString("base64"); for(let i=0;i<b64.length;i+=8000)console.log("NPM_DELTA "+String(i).padStart(8,"0")+" "+b64.slice(i,i+8000)); console.log("NPM_DELTA_END "+b64.length);'
+          node -e 'const data=require("fs").readFileSync("pnpm-lock.yaml").toString("base64"); for(let i=0;i<data.length;i+=8000) console.log("PNPM_LOCK "+String(i).padStart(8,"0")+" "+data.slice(i,i+8000)); console.log("PNPM_LOCK_END "+data.length);'
+      - run: npm ci
+      - name: Audit candidate npm
+        run: |
+          npm audit --omit=dev --json >/tmp/audit-candidate-npm.json || true
+          node -e 'const a=require("/tmp/audit-candidate-npm.json"); console.log("CANDIDATE_NPM_AUDIT "+JSON.stringify({counts:a.metadata?.vulnerabilities,packages:Object.entries(a.vulnerabilities||{}).map(([k,v])=>[k,v.severity])}));'
+      - run: npm run lint
+      - run: npx tsc --noEmit --incremental false
+      - run: npm run build
+      - name: Validate pnpm candidate build
+        run: |
+          rm -rf node_modules .next
+          pnpm install --frozen-lockfile
+          pnpm audit --prod --json >/tmp/audit-candidate-pnpm.json || true
+          node -e 'const a=require("/tmp/audit-candidate-pnpm.json"); console.log("CANDIDATE_PNPM_AUDIT "+JSON.stringify({metadata:a.metadata,advisories:Object.values(a.advisories||{}).map(v=>({module:v.module_name,severity:v.severity,patched:v.patched_versions,range:v.vulnerable_versions}))}));'
+          pnpm run lint
+          pnpm exec tsc --noEmit --incremental false
+          pnpm run build
