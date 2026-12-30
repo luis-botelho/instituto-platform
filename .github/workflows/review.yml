@@ -16,6 +16,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Audit de dependências (informativo — triagem manual)
+        run: |
+          npm audit --omit=dev --json > /tmp/audit-runtime.json || true
+          npm audit --json > /tmp/audit-all.json || true
+          node -e 'for (const scope of ["runtime", "all"]) { const a = require("/tmp/audit-" + scope + ".json"); if (!a.vulnerabilities) throw Error("Audit indisponível: " + scope); console.log(scope, JSON.stringify({ counts: a.metadata.vulnerabilities, details: Object.entries(a.vulnerabilities).map(([name, v]) => ({name, severity: v.severity, direct: v.isDirect, range: v.range, nodes: v.nodes, via: v.via.map(x => typeof x === "string" ? x : {title: x.title, url: x.url, range: x.range}), fix: v.fixAvailable})) }, null, 2)); }'
       - run: npm run lint
       - run: npx tsc --noEmit --incremental false
       - run: npm run build
