@@ -1,0 +1,121 @@
+name: Review checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['review/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Audit de dependências (informativo — triagem manual)
+        run: |
+          npm audit --omit=dev --json > /tmp/audit-runtime.json || true
+          npm audit --json > /tmp/audit-all.json || true
+          node -e 'for (const scope of ["runtime", "all"]) { const a = require("/tmp/audit-" + scope + ".json"); if (!a.vulnerabilities) throw Error("Audit indisponível: " + scope); console.log(scope, JSON.stringify({ counts: a.metadata.vulnerabilities, details: Object.entries(a.vulnerabilities).map(([name, v]) => ({name, severity: v.severity, direct: v.isDirect, range: v.range, nodes: v.nodes, via: v.via.map(x => typeof x === "string" ? x : {title: x.title, url: x.url, range: x.range}), fix: v.fixAvailable})) }, null, 2)); }'
+      - run: npm run lint
+      - run: npx tsc --noEmit --incremental false
+      - run: npm run build
+      - name: Smoke sem credenciais
+        run: |
+          env -u SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY npm run start -- --port 3000 > /tmp/caminhos.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          node scripts/smoke-review.mjs
+  verify-pnpm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - name: Auditoria pnpm produtiva (informativo)
+        run: |
+          pnpm audit --prod --json > /tmp/pnpm-audit.json || true
+          node -e 'const a=require("/tmp/pnpm-audit.json"); console.log("PNPM_AUDIT "+JSON.stringify({metadata:a.metadata, advisories:Object.values(a.advisories||{}).map(v=>({module:v.module_name,severity:v.severity,patched:v.patched_versions,range:v.vulnerable_versions}))}));'
+      - run: pnpm run lint
+      - run: pnpm exec tsc --noEmit --incremental false
+      - run: pnpm run build
+      - name: Smoke sem credenciais
+        run: |
+          env -u SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY pnpm exec next start --port 3000 --hostname 127.0.0.1 > /tmp/caminhos-pnpm.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            curl -fsS http://127.0.0.1:3000/ >/dev/null && break
+            if ! kill -0 "$server_pid" 2>/dev/null; then cat /tmp/caminhos-pnpm.log; exit 1; fi
+            sleep 1
+          done
+          node scripts/smoke-review.mjs || { cat /tmp/caminhos-pnpm.log; exit 1; }
+  verify-postgres-and-browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: caminhos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d caminhos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Provider Supabase padrão (stub fictício local)
+        run: node scripts/smoke-supabase.mjs
+      - name: Schema e papel mínimo em PostgreSQL descartável
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d caminhos_test < postgres/migrations/001_intake_tables.sql
+          docker exec "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d caminhos_test -c "CREATE ROLE caminhos_intake LOGIN PASSWORD 'fixture_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"
+          docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d caminhos_test < postgres/migrations/002_intake_role.sql
+      - name: Integrar PostgreSQL, verificar preview e permissões
+        env:
+          INTAKE_STORAGE_PROVIDER: postgres
+          INTAKE_DATABASE_URL: postgresql://caminhos_intake:fixture_only@127.0.0.1:5432/caminhos_test
+          CAMINHOS_TEST_ADMIN_URL: postgresql://postgres:fixture_only@127.0.0.1:5432/caminhos_test
+        run: |
+          start() {
+            "$@" node node_modules/next/dist/bin/next start --port 3000 --hostname 127.0.0.1 >/tmp/caminhos-pg.log 2>&1 &
+            server_pid=$!
+            trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+            for i in {1..30}; do
+              curl -fsS http://127.0.0.1:3000/ >/dev/null && return 0
+              if ! kill -0 "$server_pid" 2>/dev/null; then cat /tmp/caminhos-pg.log; return 1; fi
+              sleep 1
+            done
+            cat /tmp/caminhos-pg.log; return 1
+          }
+          start env -u VERCEL_ENV
+          node scripts/smoke-postgres.mjs || { cat /tmp/caminhos-pg.log; exit 1; }
+          kill "$server_pid"; wait "$server_pid" || true
+          start env VERCEL_ENV=preview
+          node scripts/smoke-postgres.mjs --preview-blocked || { cat /tmp/caminhos-pg.log; exit 1; }
+      - name: Chromium desktop + mobile sem rede externa
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test

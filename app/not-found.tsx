@@ -10,7 +10,7 @@ export default function NotFound() {
       </p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         <Link href="/" className="rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground">Voltar ao início</Link>
-        <Link href="/caminhos" className="rounded-full border border-border bg-background px-5 py-3 font-semibold">Conhecer os Caminhos</Link>
+        <Link href="/" className="rounded-full border border-border bg-background px-5 py-3 font-semibold">Conhecer os Caminhos</Link>
       </div>
     </main>
   )

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { EXPERIENCIAS } from '@/lib/data'
 import { siteConfig } from '@/lib/site-config'
 
-const routes = ['', '/caminhos', '/instituto', '/conhecer', '/visitar', '/experiencias', '/mapa', '/hospedar', '/monte-seu-caminho', '/participar', '/demandas', '/painel-interativo', '/controle-social', '/controle-social/experiencias', '/saude', '/radar', '/publicacoes', '/relatorio-orcamentario', '/metodologia', '/sobre', '/contato', '/politica-privacidade', '/politica-cookies', '/politica-ia', '/termos-uso']
+const routes = ['', '/observatorio', '/instituto', '/conhecer', '/visitar', '/experiencias', '/mapa', '/hospedar', '/monte-seu-caminho', '/participar', '/demandas', '/painel-interativo', '/controle-social', '/controle-social/experiencias', '/saude', '/radar', '/publicacoes', '/relatorio-orcamentario', '/metodologia', '/sobre', '/contato', '/politica-privacidade', '/politica-cookies', '/politica-ia', '/termos-uso']
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages = routes.map((route) => ({

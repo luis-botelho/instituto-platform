@@ -17,3 +17,7 @@ out/
 
 # Arquivos legados do site WordPress (mantidos apenas localmente)
 odd/
+
+# Playwright outputs
+/test-results/
+/playwright-report/

@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowRight, ExternalLink, Search, Compass } from 'lucide-react'
+import { ArrowRight, Search, Compass } from 'lucide-react'
 import { CAMINHOS, EXPERIENCIAS } from '@/lib/data'
 import { CaminhoCard } from '@/components/caminho-card'
 import { ExperienceCard } from '@/components/experience-card'
-import { OBSERVATORIO_SITE_URL } from '@/lib/site-config'
 import { withBasePath } from '@/lib/paths'
 
 /** Diferença em relação ao Google */
@@ -236,18 +235,14 @@ export function ParticiparObservatorioSection() {
           Políticas públicas e participação cidadã
         </h2>
         <p className="mt-3 flex-1 leading-relaxed text-muted-foreground">
-          Pesquisas, dados públicos e demandas territoriais são desenvolvidos pelo
-          Observatório Mambucaba.
+          Conheça as referências e materiais do Observatório Mambucaba disponíveis nesta plataforma.
         </p>
-        <a
-          href={OBSERVATORIO_SITE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Conhecer o Observatório Mambucaba (abre em nova aba)"
+        <Link
+          href="/observatorio"
           className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          Conhecer o Observatório <ExternalLink className="size-4" />
-        </a>
+          Conhecer o Observatório
+        </Link>
       </div>
     </section>
   )

@@ -1,6 +1,39 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export class ValidationError extends Error {}
+export class PayloadTooLargeError extends Error {}
+
+const MAX_INTAKE_BYTES = 64 * 1024
+
+/** Bounds the stream, not merely Content-Length, before parsing untrusted JSON. */
+export async function readIntakeJson(request: Request): Promise<unknown> {
+  const declared = request.headers.get('content-length')
+  if (declared && Number(declared) > MAX_INTAKE_BYTES) throw new PayloadTooLargeError()
+  if (!request.body) throw new ValidationError('Dados ausentes.')
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let total = 0
+  let body = ''
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > MAX_INTAKE_BYTES) {
+        await reader.cancel().catch(() => undefined)
+        throw new PayloadTooLargeError()
+      }
+      body += decoder.decode(value, { stream: true })
+    }
+    body += decoder.decode()
+    return JSON.parse(body)
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError || error instanceof SyntaxError) throw error
+    throw new ValidationError('JSON inválido.')
+  } finally {
+    reader.releaseLock()
+  }
+}
 
 export function requiredString(
   value: unknown,

@@ -68,10 +68,10 @@ export function ParticiparForm() {
           details,
         }),
       })
-      const result = (await response.json()) as { protocol?: string; error?: string }
-      if (!response.ok || !result.protocol) throw new Error(result.error ?? 'Não foi possível salvar a contribuição.')
+      const result = (await response.json().catch(() => ({}))) as { protocol?: string; error?: string }
+      if (!response.ok || !result.protocol) throw new Error(result.error ?? 'O envio não foi confirmado. Seus campos permanecem aqui; tente novamente mais tarde.')
 
-      localStorage.removeItem('caminhos-cadastros')
+      try { localStorage.removeItem('caminhos-cadastros') } catch { /* non-essential cleanup */ }
       setProtocol(result.protocol)
       setSent(true)
       form.reset()

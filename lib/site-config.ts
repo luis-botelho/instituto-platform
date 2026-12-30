@@ -8,5 +8,4 @@ locale: 'pt_BR',
   instagram: 'https://www.instagram.com/caminhos.mambucaba',
 } as const
 
-export const OBSERVATORIO_SITE_URL = 'https://observatoriomambucaba.com.br/observatorio-mambucaba/'
 export const OBSERVATORIO_INSTAGRAM_URL = 'https://www.instagram.com/observatoriomambucaba/'
